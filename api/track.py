@@ -2,7 +2,7 @@
 
 import base64
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -22,8 +22,9 @@ def load_events() -> list[dict]:
 
 def save_event(event_type: str, email: str) -> None:
     events = load_events()
+    ist = timezone(timedelta(hours=5, minutes=30))
     events.insert(0, {
-        "time": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "time": datetime.now(ist).strftime("%Y-%m-%d %H:%M:%S IST"),
         "type": event_type.upper(),
         "email": email,
     })
