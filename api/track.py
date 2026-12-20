@@ -1,14 +1,16 @@
-"""Vercel serverless endpoint for email open/click tracking + live dashboard."""
+"""Vercel serverless endpoint for email open/click tracking -> Google Sheets."""
 
 import base64
 import json
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
+from urllib.request import urlopen
 
 PIXEL_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 EVENTS_FILE = Path("/tmp/events.json")
+GSHEET_WEBHOOK = "https://script.google.com/macros/s/AKfycbwdAs-9xArbrzXvBMT60w7QbLhtnKMZTMuOyFogQtJ-8MUdbfA0CEC6kxAYnEe1FagH/exec"
 
 
 def load_events() -> list[dict]:
@@ -29,6 +31,12 @@ def save_event(event_type: str, email: str) -> None:
         "email": email,
     })
     EVENTS_FILE.write_text(json.dumps(events[:500]), encoding="utf-8")
+
+    try:
+        with urlopen(f"{GSHEET_WEBHOOK}?type={quote(event_type)}&email={quote(email)}", timeout=4):
+            pass
+    except Exception as exc:
+        print(f"GSHEET_ERR: {exc}")
 
 
 class handler(BaseHTTPRequestHandler):
@@ -60,7 +68,7 @@ class handler(BaseHTTPRequestHandler):
 <body>
   <div class="card">
     <h2>EMBS Mail Tracker Dashboard</h2>
-    <p>Showing recent opens &amp; clicks (refresh page to update).</p>
+    <p>Events are permanently logged to your Google Sheet.</p>
     <table>
       <thead><tr><th>Time</th><th>Event</th><th>Email</th></tr></thead>
       <tbody>{rows}</tbody>
